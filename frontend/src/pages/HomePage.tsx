@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { searchSkills } from '../api/skills';
 import { SkillCard } from '../components/SkillCard';
@@ -17,27 +17,33 @@ function useDebounce<T>(value: T, delay: number): T {
 export function HomePage() {
   const [query, setQuery] = useState('');
   const [skills, setSkills] = useState<Skill[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const debouncedQuery = useDebounce(query, 300);
 
-  const fetchSkills = useCallback(async (q: string) => {
-    setLoading(true);
-    setError('');
-    try {
-      const data = await searchSkills(q);
-      setSkills(data);
-    } catch {
-      setError('Failed to load skills. Is the backend running?');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    fetchSkills(debouncedQuery);
-  }, [debouncedQuery, fetchSkills]);
+    let cancelled = false;
+
+    const run = async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const data = await searchSkills(debouncedQuery);
+        if (!cancelled) setSkills(data);
+      } catch {
+        if (!cancelled) setError('Failed to load skills. Is the backend running?');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    run();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedQuery]);
 
   return (
     <div className="home">
