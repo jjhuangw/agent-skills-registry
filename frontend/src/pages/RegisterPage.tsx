@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { registerSkill } from '../api/skills';
 import './RegisterPage.css';
@@ -9,6 +9,9 @@ export function RegisterPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout>>();
+
+  useEffect(() => () => clearTimeout(timerRef.current), []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
@@ -25,7 +28,7 @@ export function RegisterPage() {
     try {
       await registerSkill(form);
       setSuccess(true);
-      setTimeout(() => navigate('/'), 1500);
+      timerRef.current = setTimeout(() => navigate('/'), 1500);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to register skill.');
     } finally {
@@ -54,6 +57,8 @@ export function RegisterPage() {
                 value={form.name}
                 onChange={handleChange}
                 placeholder="e.g. Code Reviewer"
+                aria-describedby="name-error"
+                aria-invalid={!!error}
               />
             </div>
 
@@ -93,7 +98,7 @@ export function RegisterPage() {
               />
             </div>
 
-            {error && <p className="register__error">{error}</p>}
+            {error && <p id="name-error" role="alert" className="register__error">{error}</p>}
 
             <button type="submit" className="register__submit" disabled={loading}>
               {loading ? 'Registering...' : 'Register Skill'}
