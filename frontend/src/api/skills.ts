@@ -15,8 +15,12 @@ export async function registerSkill(input: CreateSkillInput): Promise<Skill> {
     body: JSON.stringify(input),
   });
   if (!res.ok) {
-    const err = await res.json();
-    throw new Error(err.error || 'Failed to register skill');
+    let errorMessage = 'Failed to register skill';
+    try {
+      const err = await res.json();
+      if (typeof err?.error === 'string') errorMessage = err.error;
+    } catch { /* non-JSON error body, use default message */ }
+    throw new Error(errorMessage);
   }
   return res.json();
 }
