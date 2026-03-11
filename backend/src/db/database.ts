@@ -9,15 +9,26 @@ if (!fs.existsSync(dataDir)) {
 
 const db = new Database(path.join(dataDir, 'skills.db'));
 
-db.exec(`
-  CREATE TABLE IF NOT EXISTS skills (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL,
-    description TEXT DEFAULT '',
-    tags TEXT DEFAULT '',
-    author TEXT DEFAULT '',
-    created_at TEXT DEFAULT (datetime('now'))
-  );
-`);
+db.pragma('journal_mode = WAL');
+
+try {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS skills (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      description TEXT DEFAULT '',
+      tags TEXT DEFAULT '',
+      author TEXT DEFAULT '',
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+  `);
+} catch (err) {
+  console.error('Failed to initialize database:', err);
+  process.exit(1);
+}
+
+process.on('exit', () => db.close());
+process.on('SIGINT', () => process.exit(0));
+process.on('SIGTERM', () => process.exit(0));
 
 export default db;
